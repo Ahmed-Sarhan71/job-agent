@@ -1,0 +1,40 @@
+# Sites the agent searches. Add or remove freely — nothing in the code is
+# hardcoded per site. search_url is only a starting point: if it does not land
+# on a results page, the agent uses the site's own search box instead.
+#
+# login: true means a person must log in once in the browser window before
+# applying on that site. Run: python -m agent.apply_loop --login
+# To add a site: copy a block, give it a name, a search_url with {query} and
+# {location}, a login_url, and say whether it needs a login.
+
+
+platforms:
+  - name: Wuzzuf
+    search_url: "https://wuzzuf.net/search/jobs/?q={query}&l={location}"
+    login_url: "https://wuzzuf.net/login"
+    login: true
+    notes: "Egypt. Job pages live under /jobs/p/. Apply usually opens a questions form."
+
+  # - name: Bayt
+  #   search_url: "https://www.bayt.com/en/egypt/jobs/?text={query}"
+  #   login_url: "https://www.bayt.com/en/login/"
+  #   login: true
+  #   notes: "Often asks for a Bayt account before showing the apply button."
+
+  # - name: Indeed
+  #   search_url: "https://eg.indeed.com/jobs?q={query}&l={location}"
+  #   login_url: "https://eg.indeed.com/account/login"
+  #   login: false
+  #   notes: "Pushes a sign-in wall and a smart-apply flow after a few clicks; hand off when it does."
+
+# What to search for. Plain strings, edit as you like.
+# {query} in search_url takes the role, {location} takes the location.
+queries:
+  - "AI engineer"
+  - "machine learning engineer"
+  - "LLM engineer"
+  - "Python developer"
+
+locations:
+  - "Cairo"
+  - "Remote"

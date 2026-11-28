@@ -1,0 +1,7 @@
+.env
+data/applied.db
+data/chrome-profile/
+logs/
+.venv/
+__pycache__/
+data/cv.pdf

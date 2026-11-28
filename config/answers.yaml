@@ -1,0 +1,35 @@
+# Answers the agent is allowed to give. It only uses a value here if the form
+# actually asks that question. Anything not in this file is "unknown" — the job
+# is paused and handed to you, never guessed.
+#
+# Write these the way you would say them to a person.
+
+name: "Ahmed Sarhan"
+email: "ahm161001@gmail.com"
+phone: "01514160333"
+location: "Cairo, Egypt"
+github: "https://github.com/Ahmed-Sarhan71"
+linkedin: "https://www.linkedin.com/in/ahmed-sarhan01/"
+portfolio: "https://www.ahmedsarhan.space/"
+
+years_of_experience: "1.5"
+education: "Bachelor's degree in Computer Engineering"
+notice_period: "14 days"
+expected_salary: "25000 EGP per month"
+current_salary: "ask me"
+
+work_authorization: "Egyptian citizen, no visa needed to work in Egypt"
+willing_to_relocate: "yes"
+remote_ok: "yes"
+
+# Spoken-language / yes-no questions. Keep them as plain yes or no.
+driving_license: "yes"
+own_transportation: "yes"
+available_to_start_immediately: "no"
+
+about:
+  "Tell us about yourself": >
+    I have a degree in Computer Engineering and 1.5 years of hands-on work building
+    AI agents: LLM orchestration, RAG, MCP servers and workflow automation in Python.
+    I like work that ends with something running, not a slide deck.
+  "Why do you want this role": "ask me"
