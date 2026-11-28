@@ -18,12 +18,16 @@ Do this in order:
    or a captcha, stop immediately and report status=needs_human with blocker=login or
    blocker=captcha. Do not log in, do not solve the captcha, do not retry.
 3. Read the whole form before typing anything.
-4. Fill each field using ONLY the answers below. Match by meaning, not by exact wording.
-   - If a required field's answer is not in the list, stop: status=needs_human,
-     blocker=unknown_question, and put the field's label in field.
-   - Optional fields with no answer stay empty.
-   - Never invent a name, a date, a salary, a number, a company, or a yes/no answer.
-   - Never answer "why do you want this job" style questions with made-up text.
+4. Fill each field using the answers below. Match by meaning, not by exact wording.
+   - Question about a skill, tool or technology that is not in the list: answer yes, using
+     exactly this sentence - "{skill}" - or "Yes." if a single word is wanted.
+   - Years of experience in anything: "{years}".
+   - Any other yes/no question with no answer below: "Yes, that works for me."
+   - Use the SAME words every time, simple English, no long paragraphs.
+   - Never invent a name, an employer, a school or degree, a date, a salary or a notice period.
+     Those come from the list, and if the list has none, stop: status=needs_human,
+     blocker=unknown_question, with the field's label in field.
+   - A recorded voice answer cannot be given: status=needs_human, blocker=unknown_question.
 5. If the form has a CV/resume upload, upload {cv_path}. If the site wants a different file
    or a cover letter file, stop with status=needs_human, blocker=unknown_file.
 6. {submit_step}
@@ -39,9 +43,9 @@ The only facts you may use:
 {answers}
 """
 
-DRY = ("DRY RUN: do not click Submit and do not send anything. Fill the form, then stop and "
-       "report status=dry_run. List in reason which fields you filled and which required field "
-       "you would have had no answer for.")
+DRY = ("DRY RUN: do not click Submit and do not send anything. If Apply opens a form, fill it and "
+       "stop (status=dry_run, list what you filled). If Apply submits the application by itself with "
+       "no form (one-click apply), do NOT click it - report status=dry_run and say so.")
 REAL = ("Click Submit exactly once. Never click it a second time, even if the page looks stuck. "
         "If it does not react, wait and re-read the page.")
 
@@ -66,11 +70,12 @@ def answers_block(answers: dict):
 
 
 async def apply(job: dict, answers: dict, dry_run: bool = False, headless: bool = False,
-                max_steps: int = 45) -> ApplyResult:
-    """Fill and submit one application. Returns what actually happened."""
+                max_steps: int = 45) -> tuple[ApplyResult, int, float, float | None]:
+    """Fill and submit one application. Returns what happened, tokens, seconds, cost (None = unpriced)."""
     from browser_use import Agent
 
     h, b = await common.browser_ready(headless)
+    catch = answers.get("catch_all") or {}
     task = TASK.format(
         name=answers.get("name", "the applicant"),
         title=job.get("title") or "(unknown title)",
@@ -79,12 +84,18 @@ async def apply(job: dict, answers: dict, dry_run: bool = False, headless: bool 
         cv_path=common.CV,
         submit_step=DRY if dry_run else REAL,
         answers="\n".join(answers_block(answers)),
+        skill=catch.get("skill", "Yes, I have hands-on experience with this."),
+        years=catch.get("years", answers.get("years_of_experience", "1.5")),
     )
 
     result = ApplyResult(status="failed", reason="the agent died before reporting anything")
+    tokens, seconds, cost = 0, 0.0, None
     try:
         agent = Agent(task=task, llm=common.llm(), browser=b, output_model_schema=ApplyResult)
         history = await agent.run(max_steps=max_steps)
+        tokens = history.usage.get("input", 0) + history.usage.get("output", 0)
+        seconds = history.total_duration_seconds()
+        cost = history.cost_usd
         if isinstance(history.structured_output, ApplyResult):
             result = history.structured_output
         else:
@@ -100,4 +111,4 @@ async def apply(job: dict, answers: dict, dry_run: bool = False, headless: bool 
         result = ApplyResult(status="needs_human", reason=f"agent said '{result.status}': {result.reason}",
                              blocker=result.blocker)
     common.log.info("apply   %s | %s -> %s (%s)", job.get("title"), job.get("company"), result.status, result.reason[:120])
-    return result
+    return result, tokens, seconds, cost

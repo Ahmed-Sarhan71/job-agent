@@ -16,7 +16,7 @@ years_of_experience: "1.5"
 education: "Bachelor's degree in Computer Engineering"
 notice_period: "14 days"
 expected_salary: "25000 EGP per month"
-current_salary: "ask me"
+current_salary: "20000 EGP per month"
 
 work_authorization: "Egyptian citizen, no visa needed to work in Egypt"
 willing_to_relocate: "yes"
@@ -32,4 +32,11 @@ about:
     I have a degree in Computer Engineering and 1.5 years of hands-on work building
     AI agents: LLM orchestration, RAG, MCP servers and workflow automation in Python.
     I like work that ends with something running, not a slide deck.
-  "Why do you want this role": "ask me"
+  "Why do you want this role": "I want to work on AI systems people actually use, and this role is close to that."
+
+# Anything the form asks that the list above does not cover.
+# Skills and tools: always yes, in the same simple words every time.
+catch_all:
+  skill: "Yes, I have hands-on experience with this."
+  years: "1.5"
+  other: "Yes, that works for me."

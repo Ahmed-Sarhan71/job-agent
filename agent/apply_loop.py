@@ -15,7 +15,7 @@ import yaml
 
 from . import common, form_filler, human_handoff, job_finder
 
-DELAY = (30, 90)  # seconds between jobs, so the traffic does not look like a machine
+DELAY = (10, 10)  # seconds between applications
 
 
 def config() -> dict:
@@ -31,8 +31,13 @@ def open_db() -> sqlite3.Connection:
     con.execute(
         """CREATE TABLE IF NOT EXISTS applied (
                job_id TEXT PRIMARY KEY, platform TEXT, title TEXT, company TEXT,
-               url TEXT, date_applied TEXT, status TEXT, reason TEXT)"""
+               url TEXT, date_applied TEXT, status TEXT, reason TEXT,
+               tokens INTEGER DEFAULT 0, seconds REAL DEFAULT 0, cost_usd REAL)"""
     )
+    have = {r[1] for r in con.execute("PRAGMA table_info(applied)")}
+    for col, kind in (("tokens", "INTEGER DEFAULT 0"), ("seconds", "REAL DEFAULT 0"), ("cost_usd", "REAL")):
+        if col not in have:  # table written by an older version
+            con.execute(f"ALTER TABLE applied ADD COLUMN {col} {kind}")
     con.commit()
     return con
 
@@ -43,11 +48,13 @@ def seen(con: sqlite3.Connection, jid: str) -> bool:
     return bool(row) and row[0] != "dry_run"
 
 
-def log_result(con: sqlite3.Connection, job: dict, status: str, reason: str) -> None:
+def log_result(con: sqlite3.Connection, job: dict, status: str, reason: str,
+               tokens: int = 0, seconds: float = 0.0, cost: float | None = None) -> None:
     con.execute(
-        "INSERT OR REPLACE INTO applied VALUES (?,?,?,?,?,?,?,?)",
+        "INSERT OR REPLACE INTO applied VALUES (?,?,?,?,?,?,?,?,?,?,?)",
         (common.job_id(job["url"]), job.get("platform", "manual"), job.get("title", ""), job.get("company", ""),
-         job["url"], datetime.now().isoformat(timespec="seconds"), status, reason[:500]),
+         job["url"], datetime.now().isoformat(timespec="seconds"), status, reason[:500], tokens,
+         round(seconds, 1), cost),
     )
     con.commit()
 
@@ -114,8 +121,11 @@ async def async_main(args) -> None:
             common.log.info("waiting %.0fs before the next job", pause)
             await asyncio.sleep(pause)
         common.log.info("[%d/%d] %s | %s", i, len(fresh), job.get("title"), job.get("company"))
-        result = await form_filler.apply(job, cfg_answers, dry_run=args.dry_run, headless=args.headless)
-        log_result(con, job, result.status, result.reason)
+        result, tokens, seconds, cost = await form_filler.apply(job, cfg_answers, dry_run=args.dry_run,
+                                                                headless=args.headless)
+        log_result(con, job, result.status, result.reason, tokens, seconds, cost)
+        money = f"${cost:.4f}" if cost is not None else "unpriced"
+        print(f"  {result.status:<11} {tokens:>7} tok {seconds:5.1f}s {money:>9}  {(job.get('title') or '')[:56]}")
         if result.status == "needs_human":
             blocked.append((job, result))
             human_handoff.note(job, result)
